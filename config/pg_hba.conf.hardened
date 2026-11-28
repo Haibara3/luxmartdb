@@ -1,0 +1,36 @@
+# ============================================================================
+# LuxMartDB Hardened Host-Based Authentication (pg_hba.conf)
+# Addresses CFG-01 (reject plaintext TCP), CFG-05 (isolate postgres), CFG-07 (scoped replication)
+# ============================================================================
+# TYPE    DATABASE      USER              ADDRESS         METHOD
+
+# 1. Local OS superuser emergency maintenance only (peer authentication)
+local     all           postgres                          peer
+local     replication   postgres                          peer
+local     all           all                               reject
+
+# 2. Explicitly reject ALL non-TLS TCP connections (IPv4 & IPv6)
+hostnossl all           all               0.0.0.0/0       reject
+hostnossl all           all               ::/0            reject
+
+# 3. Allow ONLY TLS-encrypted SCRAM-SHA-256 connections scoped to luxmartdb & authorized roles
+hostssl   luxmartdb     +role_customer    127.0.0.1/32    scram-sha-256
+hostssl   luxmartdb     +role_customer    ::1/128         scram-sha-256
+hostssl   luxmartdb     +role_inventory   127.0.0.1/32    scram-sha-256
+hostssl   luxmartdb     +role_inventory   ::1/128         scram-sha-256
+hostssl   luxmartdb     +role_support     127.0.0.1/32    scram-sha-256
+hostssl   luxmartdb     +role_support     ::1/128         scram-sha-256
+
+# 3b. Enforce Mutual TLS (mTLS: clientcert=verify-full + scram-sha-256 2FA) for critical service & DBA roles
+hostssl   luxmartdb     svc_payment       127.0.0.1/32    scram-sha-256 clientcert=verify-full
+hostssl   luxmartdb     svc_payment       ::1/128         scram-sha-256 clientcert=verify-full
+hostssl   luxmartdb     dba_admin         127.0.0.1/32    scram-sha-256 clientcert=verify-full
+hostssl   luxmartdb     dba_admin         ::1/128         scram-sha-256 clientcert=verify-full
+
+# 4. Physical backup / replication access strictly for dba_admin over Mutual TLS (mTLS)
+hostssl   replication   dba_admin         127.0.0.1/32    scram-sha-256 clientcert=verify-full
+hostssl   replication   dba_admin         ::1/128         scram-sha-256 clientcert=verify-full
+
+# 5. Default deny all other connections
+host      all           all               0.0.0.0/0       reject
+host      all           all               ::/0            reject

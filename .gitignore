@@ -1,0 +1,21 @@
+# Local TLS certificates, private keys & externalized encryption keys (generated via setup_luxmartdb.sh)
+certs/
+*.key
+*.pass
+*.csr
+*.srl
+
+# Local database backup dumps & encrypted archives
+backups/logical/
+backups/physical/
+*.dump
+*.enc
+*.gz
+*.sha256
+
+# Submission archives & Python/OS artifacts
+*.zip
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

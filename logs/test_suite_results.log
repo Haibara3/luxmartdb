@@ -1,0 +1,19 @@
+================================================================================
+  LuxMartDB Automated Verification Suite (Structural + Functional + Security)
+================================================================================
+[PASS] T-14  | Structural: 6 tables, 12 RLS, 9 triggers, PUBLIC=f      | Observed=6,12,9,false
+[PASS] T-01  | Customer RLS: 0 foreign Users/Orders, 0 inactive Prods  | own=1, foreign_users=0, foreign_orders=0, inactive=0, active=4
+[PASS] T-02  | Customer RBAC: denied Payments & Audit_Log              | Both blocked with permission denied
+[PASS] T-03  | Customer Col-Grant: blocked Users.role_type escalation  | ERROR:  permission denied for table users
+[PASS] T-04  | Customer Anti-Fraud: price forge & non-pending insert   | Forge=permission denied; Non-pending=RLS blocked
+[PASS] T-05  | Inventory SoD: denied Users & Payments                  | Both blocked with permission denied
+[PASS] T-06  | Payment Service Integrity: Payments strictly append-only | UPDATE & DELETE both permission denied
+[PASS] T-07  | Support Col-Grant: reads metadata, hides card_token/pwd | Metadata=1|1|248.90|captured; token & pwd denied
+[PASS] T-08  | Support Trigger Guard: blocks 'paid', allows 'cancelled' | Blocked 'paid'; 'cancelled' allowed (rolled back)
+[PASS] T-09  | DBA Static SoD: Audit_Log immutable & no SUPERUSER      | Audit DELETE denied; SUPERUSER escalation denied
+[PASS] T-10  | TLS 1.3 In-Transit: rejects plaintext, enforces CA TLS  | TLSv1.3:TLS_AES_256_GCM_SHA384
+[PASS] T-12  | Crypto & Audit: AES-256 valid/bad key, bcrypt, SHA chain | Decrypt OK, BadKey rejected, bcrypt=t, chain=true:32
+[PASS] T-11  | ACID Concurrency (FOR UPDATE): 2 buyers vs 1 last item  | RC_Alice=0, RC_Bob=3, final_stock=0 (no oversell)
+--------------------------------------------------------------------------------
+Summary: 13 PASSED, 0 FAILED | Audit log hash chain intact (37 entries verified)
+================================================================================

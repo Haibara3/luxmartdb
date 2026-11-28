@@ -1,0 +1,34 @@
+================================================================================
+  LuxMartDB Live Disaster-Recovery Verification Drill
+================================================================================
+1. Verifying SHA-256 checksum of encrypted backup archive...
+/home/kaliWSL/luxmartdb/backups/logical/luxmartdb_20261121_015050.dump.enc: OK
+2. Decrypting OpenSSL AES-256-CBC backup archive...
+3. Provisioning isolated recovery database (luxmartdb_restore_test)...
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+CREATE EXTENSION
+CREATE EXTENSION
+4. Restoring schema, data, triggers, RLS & Audit_Log via pg_restore...
+5. Comparing row counts (Live luxmartdb vs. Restored luxmartdb_restore_test):
+--- Live luxmartdb ---
+audit_log|37
+order_items|6
+orders|5
+payments|1
+products|5
+users|4
+--- Restored luxmartdb_restore_test ---
+audit_log|37
+order_items|6
+orders|5
+payments|1
+products|5
+users|4
+6. Verifying SHA-256 Audit_Log hash chain inside restored database:
+   Restored Audit Chain: true | Audit log hash chain intact (37 entries verified)
+7. Cleaning up temporary verification database...
+DROP DATABASE
+[PASS] DISASTER RECOVERY DRILL: 100% row parity & intact SHA-256 audit chain verified!
+================================================================================

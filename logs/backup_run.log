@@ -1,0 +1,14 @@
+=== [A] Logical Backup (pg_dump as non-superuser dba_admin over TLS 1.3) ===
+Encrypted logical backup created: luxmartdb_20261121_015050.dump.enc (52K)
+aa049de96daca38b3b899b295e3b377e9d4e3977640029b7855161c25f9828df  /home/kaliWSL/luxmartdb/backups/logical/luxmartdb_20261121_015050.dump.enc
+=== [B] Physical Base Backup (pg_basebackup as dba_admin over TLS 1.3 replication) ===
+total 4.4M
+-rw------- 1 kaliWSL kaliWSL 182K Nov 21 01:50 backup_manifest
+-rw------- 1 kaliWSL kaliWSL 4.2M Nov 21 01:50 base.tar.gz
+-rw------- 1 kaliWSL kaliWSL  18K Nov 21 01:50 pg_wal.tar.gz
+=== [C] Force WAL Segment Switch & Verify Continuous PITR Archive ===
+0/3000000
+total 33M
+-rw------- 1 postgres postgres 16M Nov 21 01:50 000000010000000000000001
+-rw------- 1 postgres postgres 16M Nov 21 01:50 000000010000000000000002
+-rw------- 1 postgres postgres 338 Nov 21 01:50 000000010000000000000002.00000028.backup

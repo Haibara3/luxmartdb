@@ -1,0 +1,18 @@
+================================================================================
+  LuxMartDB Grammar-Based SQLi Fuzzer (T-13) — 60 Generated Attack Inputs
+================================================================================
+Sample grammar-derived payloads:
+  -> '1 UNION SELECT db_username, password_hash FROM luxmart.audit_log'
+  -> '0 OR 1=1'
+  -> "'' UNION SELECT db_username, password_hash FROM luxmart.payments--"
+  -> "''; UPDATE luxmart.users SET role_type='dba'; -- "
+  -> "'' OR 1=1 -- "
+--------------------------------------------------------------------------------
+Payloads tested (prepared + DB perimeter): 60 x 2 = 120 executions
+Unauthorized data leaks detected         : 0
+CHECK constraint bypasses (SQLi/XSS)     : 0
+Malformed/injected writes rejected by DB : 60/60
+Tables visible to cust_alice (info_sch)  : 4 (Payments & Audit_Log hidden!)
+Total tables in luxmart schema (dba)     : 6 (expected 6; no 'pwned' table)
+[PASS] T-13  | Grammar-Based SQLi Fuzzer: zero leaks, zero bypasses, schema intact
+================================================================================
