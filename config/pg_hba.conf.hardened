@@ -13,7 +13,16 @@ local     all           all                               reject
 hostnossl all           all               0.0.0.0/0       reject
 hostnossl all           all               ::/0            reject
 
-# 3. Allow ONLY TLS-encrypted SCRAM-SHA-256 connections scoped to luxmartdb & authorized roles
+# 3. Mutual TLS FIRST (clientcert=verify-full + scram-sha-256 2FA) for critical roles.
+#    Must precede the +role_* rules: pg_hba is first-match-wins, and dba_admin is an
+#    ADMIN-only member of the +role_* groups, so membership would match the plain
+#    scram rules below even with INHERIT FALSE.
+hostssl   luxmartdb     svc_payment       127.0.0.1/32    scram-sha-256 clientcert=verify-full
+hostssl   luxmartdb     svc_payment       ::1/128         scram-sha-256 clientcert=verify-full
+hostssl   luxmartdb     dba_admin         127.0.0.1/32    scram-sha-256 clientcert=verify-full
+hostssl   luxmartdb     dba_admin         ::1/128         scram-sha-256 clientcert=verify-full
+
+# 4. TLS-encrypted SCRAM-SHA-256 for ordinary roles, scoped to luxmartdb
 hostssl   luxmartdb     +role_customer    127.0.0.1/32    scram-sha-256
 hostssl   luxmartdb     +role_customer    ::1/128         scram-sha-256
 hostssl   luxmartdb     +role_inventory   127.0.0.1/32    scram-sha-256
@@ -21,16 +30,10 @@ hostssl   luxmartdb     +role_inventory   ::1/128         scram-sha-256
 hostssl   luxmartdb     +role_support     127.0.0.1/32    scram-sha-256
 hostssl   luxmartdb     +role_support     ::1/128         scram-sha-256
 
-# 3b. Enforce Mutual TLS (mTLS: clientcert=verify-full + scram-sha-256 2FA) for critical service & DBA roles
-hostssl   luxmartdb     svc_payment       127.0.0.1/32    scram-sha-256 clientcert=verify-full
-hostssl   luxmartdb     svc_payment       ::1/128         scram-sha-256 clientcert=verify-full
-hostssl   luxmartdb     dba_admin         127.0.0.1/32    scram-sha-256 clientcert=verify-full
-hostssl   luxmartdb     dba_admin         ::1/128         scram-sha-256 clientcert=verify-full
-
-# 4. Physical backup / replication access strictly for dba_admin over Mutual TLS (mTLS)
+# 5. Physical backup / replication access strictly for dba_admin over Mutual TLS (mTLS)
 hostssl   replication   dba_admin         127.0.0.1/32    scram-sha-256 clientcert=verify-full
 hostssl   replication   dba_admin         ::1/128         scram-sha-256 clientcert=verify-full
 
-# 5. Default deny all other connections
+# 6. Default deny all other connections
 host      all           all               0.0.0.0/0       reject
 host      all           all               ::/0            reject

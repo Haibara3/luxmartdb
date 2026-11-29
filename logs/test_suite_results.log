@@ -15,8 +15,8 @@
 [PASS] T-12  | Crypto & Audit: AES-256 valid/bad key, bcrypt, SHA chain | Decrypt OK, BadKey rejected, bcrypt=t, chain=true:23
 [PASS] T-11  | ACID Concurrency (FOR UPDATE): 2 buyers vs 1 last item  | RC_Alice=0, RC_Bob=3, final_stock=0 (no oversell)
 [PASS] T-15  | Order FSM & Restock: blocks unpaid ship, auto-restocks  | Unpaid ship blocked; cancel restocked 9->10 (rolled back)
-[FAIL] T-16  | Mutual TLS (mTLS): rejects cert-less DBA & Payment Svc  | DBA=1 | PAY=psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: FATAL:  connection requires a valid client certificate | MTLS=/C=LU/O=University of Luxembourg/OU=LuxMartDB/CN=svc_payment
+[PASS] T-16  | Mutual TLS (mTLS): rejects cert-less DBA & Payment Svc  | No-cert rejected; mTLS verified (/C=LU/O=University of Luxembourg/OU=LuxMartDB/CN=svc_payment)
 [PASS] T-17  | Anti-DoS & Col-Privacy: timeouts, conn caps, hide pwd   | Limits=8s,4s,30s,5,10; pg_sleep(9) killed; cust password_hash denied
 --------------------------------------------------------------------------------
-Summary: 15 PASSED, 1 FAILED | Audit log hash chain intact (28 entries verified)
+Summary: 16 PASSED, 0 FAILED | Audit log hash chain intact (28 entries verified)
 ================================================================================

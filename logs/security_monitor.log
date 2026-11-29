@@ -2,29 +2,29 @@
   LuxMartDB Security Monitoring & Anomaly Detection Report
 ================================================================================
 1. Server Log Security Metrics (/var/log/postgresql/postgresql-18-main.log):
-   - Failed authentication attempts : 3
-   - Rejected non-TLS attempts      : 5
-   - Permission denied errors       : 36
-   - Logged DDL/privilege statements: 125
+   - Failed authentication attempts : 0
+   - Rejected non-TLS attempts      : 6
+   - Permission denied errors       : 64
+   - Logged DDL/privilege statements: 846
 2. Threshold-Based Anomaly Alerts:
-   [ALERT - HIGH] Possible credential brute-force detected (3 failed logins >= threshold 3)!
-   [ALERT - MED ] Unencrypted connection attempts blocked by pg_hba.conf (5 events).
+   [OK] Failed logins below alert threshold (0 < 3).
+   [ALERT - MED ] Unencrypted connection attempts blocked by pg_hba.conf (6 events).
 3. Tamper-Evident Audit_Log Hash-Chain Integrity:
  is_valid | checked_rows |                      message                      
 ----------+--------------+---------------------------------------------------
- t        |           37 | Audit log hash chain intact (37 entries verified)
+ t        |           28 | Audit log hash chain intact (28 entries verified)
 (1 row)
 
   db_user   | table_name  | operation | events 
 ------------+-------------+-----------+--------
- cust_alice | products    | UPDATE    |      5
- cust_alice | orders      | UPDATE    |      5
- cust_alice | order_items | INSERT    |      5
  inv_erik   | products    | INSERT    |      5
- cust_alice | orders      | INSERT    |      4
  dba_admin  | users       | INSERT    |      4
- inv_erik   | products    | UPDATE    |      2
+ cust_alice | order_items | INSERT    |      3
+ cust_alice | orders      | UPDATE    |      3
+ cust_alice | products    | UPDATE    |      3
+ cust_alice | orders      | INSERT    |      2
  cust_bob   | orders      | UPDATE    |      1
+ cust_bob   | order_items | INSERT    |      1
 (8 rows)
 
 ================================================================================
