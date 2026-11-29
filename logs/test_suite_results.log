@@ -1,7 +1,7 @@
 ================================================================================
   LuxMartDB Automated Verification Suite (Structural + Functional + Security)
 ================================================================================
-[PASS] T-14  | Structural: 6 tables, 12 RLS, 9 triggers, PUBLIC=f      | Observed=6,12,9,false
+[PASS] T-14  | Structural: 6 tables, 12 RLS, 10 triggers, PUBLIC=f     | Observed=6,12,10,false
 [PASS] T-01  | Customer RLS: 0 foreign Users/Orders, 0 inactive Prods  | own=1, foreign_users=0, foreign_orders=0, inactive=0, active=4
 [PASS] T-02  | Customer RBAC: denied Payments & Audit_Log              | Both blocked with permission denied
 [PASS] T-03  | Customer Col-Grant: blocked Users.role_type escalation  | ERROR:  permission denied for table users
@@ -12,8 +12,11 @@
 [PASS] T-08  | Support Trigger Guard: blocks 'paid', allows 'cancelled' | Blocked 'paid'; 'cancelled' allowed (rolled back)
 [PASS] T-09  | DBA Static SoD: Audit_Log immutable & no SUPERUSER      | Audit DELETE denied; SUPERUSER escalation denied
 [PASS] T-10  | TLS 1.3 In-Transit: rejects plaintext, enforces CA TLS  | TLSv1.3:TLS_AES_256_GCM_SHA384
-[PASS] T-12  | Crypto & Audit: AES-256 valid/bad key, bcrypt, SHA chain | Decrypt OK, BadKey rejected, bcrypt=t, chain=true:32
+[PASS] T-12  | Crypto & Audit: AES-256 valid/bad key, bcrypt, SHA chain | Decrypt OK, BadKey rejected, bcrypt=t, chain=true:23
 [PASS] T-11  | ACID Concurrency (FOR UPDATE): 2 buyers vs 1 last item  | RC_Alice=0, RC_Bob=3, final_stock=0 (no oversell)
+[PASS] T-15  | Order FSM & Restock: blocks unpaid ship, auto-restocks  | Unpaid ship blocked; cancel restocked 9->10 (rolled back)
+[FAIL] T-16  | Mutual TLS (mTLS): rejects cert-less DBA & Payment Svc  | DBA=1 | PAY=psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: FATAL:  connection requires a valid client certificate | MTLS=/C=LU/O=University of Luxembourg/OU=LuxMartDB/CN=svc_payment
+[PASS] T-17  | Anti-DoS & Col-Privacy: timeouts, conn caps, hide pwd   | Limits=8s,4s,30s,5,10; pg_sleep(9) killed; cust password_hash denied
 --------------------------------------------------------------------------------
-Summary: 13 PASSED, 0 FAILED | Audit log hash chain intact (37 entries verified)
+Summary: 15 PASSED, 1 FAILED | Audit log hash chain intact (28 entries verified)
 ================================================================================
