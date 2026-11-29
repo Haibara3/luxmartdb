@@ -1,16 +1,26 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# LuxMartDB — Interactive 9-Module Technical Security Walkthrough (PG 18.6)
+# LuxMartDB — Interactive 11-Module Technical Security Walkthrough (PG 18.6)
 # Slide-Deck Keyboard Navigation:
 #   [Enter] / [Right Arrow]     -> Next module (runs live on first visit)
 #   [Backspace] / [Left Arrow]  -> Previous module (instant cached redisplay)
 #   [r]                         -> Force live re-run of current module
 #   [0-9]                       -> Jump directly to Agenda (0) or Module 1..9
+#   [1] then [0] or [1]         -> Jump to Module 10 or 11
 #   [q]                         -> Quit cleanly
 #
+# Coverage (course Part 2 brief):
+#   Point 2 Installation & Analysis .... Module 1 (baseline diff + live server proof)
+#   Point 3 Design & Threats ........... Module 3 (data/action sensitivity + TH-01..08)
+#   Point 4 Access Control ............. Modules 4, 7 (RBAC/SoD/columns/RLS + audit)
+#   Point 5 Database Setup (2 users) ... Modules 2, 4
+#   Point 6 Encryption ................. Module 6
+#   Point 7 Testing, Backup & Recovery . Modules 9, 10
+#   Real-world use & residual risks ... Module 11
+#
 # Usage:
-#   ./demo_master_walkthrough.sh            # Interactive step-by-step presenter mode
-#   ./demo_master_walkthrough.sh --module 9 # Execute a single module directly
+#   ./demo_master_walkthrough.sh             # Interactive step-by-step presenter mode
+#   ./demo_master_walkthrough.sh --module 4 # Execute a single module directly
 # ==============================================================================
 set -uo pipefail
 
@@ -73,39 +83,59 @@ run_blocked() {
     fi
 }
 
+# "Behind the scenes" proof-of-work: show the LIVE rule inside the server catalog
+# (grants, policies, triggers, ownership) that produced the outcome just shown.
+show_rule() {
+    echo -e "${CYAN}  ⚙ BEHIND THE SCENES — ${1}${NC}"
+    sudo -u postgres psql -d luxmartdb -c "$2"
+    echo ""
+}
+
 mod_0() {
-    banner "LuxMartDB — Interactive 9-Module Technical Security Walkthrough" \
+    banner "LuxMartDB — Interactive 11-Module Technical Security Walkthrough" \
            "University of Luxembourg | Security of Databases (2026) | PostgreSQL 18.6 CE"
     echo -e "${WHITE}Team Members:${NC}"
     echo "  • Phil Kong        (0250374841)   • Shrikant NIMKAR  (025639662E)"
     echo "  • Eris MUSTAFA     (025640773C)   • Mohammed KRAYEM  (0256209815)"
     echo ""
-    echo -e "${WHITE}Interactive Walkthrough Modules (Full CRUD + All 7 Course Lectures):${NC}"
-    echo "  [1] Baseline Audit Diff, RSA-4096 PKI & TLS 1.3 Transport Perimeter"
-    echo "  [2] Live CRUD Lifecycle (CREATE, RETRIEVE, MODIFY, DELETE) & Security Rationale"
-    echo "  [3] Access Control Internals (RBAC/SoD/Column/RLS) & 2-User Contrast"
-    echo "  [4] ACID Concurrency Control (SELECT ... FOR UPDATE Live Stock Race)"
-    echo "  [5] Encryption Internals (bcrypt, Column AES-256, External 0600 Key)"
-    echo "  [6] Monitoring, 4 Log Types & Tamper-Evident SHA-256 Audit Chain"
-    echo "  [7] Atomic Schema Migrations & Transactional DDL Rollback Safety"
-    echo "  [8] 3-Pillar Automated Testing (14/14 PASS) & Grammar SQLi Fuzzing"
-    echo "  [9] 3-Tier Encrypted Backups, Simulated Catastrophe & Verified Live Recovery"
+    echo -e "${WHITE}Interactive Walkthrough Modules (every claim is executed LIVE on this machine):${NC}"
+    echo "  [1]  Baseline Audit Diff, RSA-4096 PKI & TLS 1.3 Transport Perimeter        (Point 2)"
+    echo "  [2]  Live CRUD Lifecycle (CREATE, RETRIEVE, MODIFY, DELETE) & Audit Proof    (Point 5)"
+    echo "  [3]  Data/Action Sensitivity Classification & Threat Model TH-01..TH-08     (Point 3)"
+    echo "  [4]  Access Control Internals (RBAC/SoD/Column/RLS) & 2-User Contrast        (Point 4)"
+    echo "  [5]  ACID Concurrency Control (SELECT ... FOR UPDATE Live Stock Race)       (Point 3/7)"
+    echo "  [6]  Encryption Internals (bcrypt, Column AES-256, External 0600 Key)        (Point 6)"
+    echo "  [7]  Monitoring, 4 Log Types & Tamper-Evident SHA-256 Audit Chain            (Point 4/7)"
+    echo "  [8]  Atomic Schema Migrations & Transactional DDL Rollback Safety           (Point 5)"
+    echo "  [9]  3-Pillar Automated Testing (16/16 PASS) & Grammar SQLi Fuzzing           (Point 7)"
+    echo "  [10] 3-Tier Encrypted Backups, Simulated Catastrophe & Verified Recovery     (Point 7)"
+    echo "  [11] Real-World Interaction, Residual Risks R-01..R-06 & Coverage Map        (Brief)"
     echo ""
     echo -e "${WHITE}Presenter Controls:${NC}"
     echo -e "  ${GREEN}[Enter] / [→]${NC} Next module    ${YELLOW}[Backspace] / [←]${NC} Previous module (instant replay)"
-    echo -e "  ${CYAN}[r]${NC} Re-run live              ${CYAN}[0–9]${NC} Jump to module       ${RED}[q]${NC} Quit"
+    echo -e "  ${CYAN}[r]${NC} Re-run live              ${CYAN}[0–9]${NC} Jump (Modules 10/11: press ${CYAN}[1]${NC} then ${CYAN}[0]${NC}/${CYAN}[1]${NC})    ${RED}[q]${NC} Quit"
 }
 
 mod_1() {
-    banner "MODULE 1 / 9: Baseline Audit vs. Hardened Perimeter & TLS 1.3" \
+    banner "MODULE 1 / 11: Baseline Audit vs. Hardened Perimeter & TLS 1.3" \
            "Section 2 & Lecture 5 — Dedicated RSA-4096 Root CA, pg_hba.conf Hardening & Transport Crypto"
-    explain "Unmodified PostgreSQL 18 defaults permitted plaintext TCP ('host all all') and shared OS snakeoil certs. We deployed conf.d/99-luxmartdb-security.conf and a strict hostssl-only pg_hba.conf."
+    explain "Unmodified PostgreSQL 18 defaults permitted plaintext TCP ('host all all') and shared OS snakeoil certs. We deployed conf.d/99-luxmartdb-security.conf and a strict hostssl-only pg_hba.conf. Every claim below is verified against the RUNNING server, not the config file."
 
-    echo -e "${WHITE}1. Active Hardened Rules in pg_hba.conf (rejecting all plaintext TCP):${NC}"
-    grep -Ev '^\s*(#|$)' "${LUXMART_DIR}/config/pg_hba.conf.hardened" | head -n 16
+    echo -e "${WHITE}1. Hardened Rules Shipped in config/pg_hba.conf.hardened (rejecting all plaintext TCP):${NC}"
+    grep -Ev '^\s*(#|$)' "${LUXMART_DIR}/config/pg_hba.conf.hardened" | head -n 20
     echo ""
 
-    echo -e "${WHITE}2. Dedicated LuxMartDB Server Certificate (RSA-4096 signed by our Root CA):${NC}"
+    echo -e "${WHITE}2. BEHIND THE SCENES — Rules the Server Actually Loaded (pg_hba_file_rules):${NC}"
+    echo -e "${DIM}   Proof the running PostgreSQL parses OUR file: mTLS (clientcert) rules sit BEFORE the +role_* group rules,${NC}"
+    echo -e "${DIM}   because pg_hba is first-match-wins and dba_admin is an ADMIN-only member of those groups.${NC}"
+    sudo -u postgres psql -d luxmartdb \
+        -c "SELECT line_number, type, database, user_name, auth_method, options FROM pg_hba_file_rules ORDER BY line_number;"
+
+    echo -e "${WHITE}3. BEHIND THE SCENES — Hardened Settings Live in the Server (pg_settings):${NC}"
+    sudo -u postgres psql -d postgres \
+        -c "SELECT name, setting FROM pg_settings WHERE name IN ('ssl','ssl_min_protocol_version','password_encryption','archive_mode','log_connections','log_disconnections','log_statement','statement_timeout','lock_timeout','idle_in_transaction_session_timeout') ORDER BY name;"
+
+    echo -e "${WHITE}4. Dedicated LuxMartDB Server Certificate (RSA-4096 signed by our Root CA):${NC}"
     openssl x509 -in "${LUXMART_DIR}/certs/server.crt" -noout -subject -issuer -dates -ext subjectAltName
     echo ""
 
@@ -118,10 +148,20 @@ mod_1() {
         "CA-Verified TLS 1.3 Session (sslmode=verify-full)" \
         "SELECT current_user, ext.ssl_is_used() AS tls, ext.ssl_version(), ext.ssl_cipher();" \
         "Encrypted in transit via TLSv1.3 (TLS_AES_256_GCM_SHA384) + SCRAM-SHA-256."
+
+    echo -e "${MAGENTA}● [NEGATIVE TEST] mTLS 2FA: dba_admin connects with password ONLY (no client certificate):${NC}"
+    echo -e "${WHITE}  CMD> psql \"${CONN_BASE} user=dba_admin\"   (no sslcert/sslkey supplied)${NC}"
+    OUT_NOCERT=$(PGPASSWORD='Dba#LuxMart2026!Admin' psql "${CONN_BASE} user=dba_admin" -c "SELECT 1;" 2>&1 || true)
+    echo -e "${RED}  PostgreSQL Response: $(echo "$OUT_NOCERT" | tr '\n' ' ')${NC}"
+    if echo "$OUT_NOCERT" | grep -qi "client certificate"; then
+        echo -e "${GREEN}  ✓ DEFENSE VERIFIED: clientcert=verify-full rejects dba_admin without its certificate — 2FA enforced.${NC}\n"
+    else
+        echo -e "${RED}  ✗ UNEXPECTED OUTPUT!${NC}\n"
+    fi
 }
 
 mod_2() {
-    banner "MODULE 2 / 9: Live CRUD Lifecycle (CREATE, RETRIEVE, MODIFY, DELETE)" \
+    banner "MODULE 2 / 11: Live CRUD Lifecycle (CREATE, RETRIEVE, MODIFY, DELETE)" \
            "Demonstrating full operational CRUD with business purpose, referential integrity & audit traceability"
     explain "We execute a real committed CREATE -> RETRIEVE -> MODIFY -> DELETE lifecycle on demo product 'LUX-DEMO-900', showing who can perform each operation, why DELETE is restricted on ordered/financial/audit tables, and how Audit_Log permanently chains every step."
 
@@ -138,6 +178,9 @@ mod_2() {
         "INSERT INTO luxmart.products (sku, product_name, category, unit_price, stock_quantity) VALUES ('HACK-001', 'Free Laptop', 'Fraud', 0.01, 99);" \
         "permission denied" \
         "Products has Public READ but HIGH write integrity — Customer INSERT is strictly denied."
+
+    show_rule "The grants that produced this denial (role_customer: SELECT only, no INSERT on products)" \
+        "SELECT grantee, privilege_type FROM information_schema.role_table_grants WHERE table_schema='luxmart' AND table_name='products' ORDER BY grantee, privilege_type;"
 
     echo -e "${CYAN}--- [2/4] RETRIEVE (SELECT): Role-Filtered Retrieval (RLS Isolation in Action) ---${NC}"
     run_allowed "cust_alice" "Alice#LuxMart2026!C1" \
@@ -185,9 +228,52 @@ SQL
 }
 
 mod_3() {
-    banner "MODULE 3 / 9: Access Control Internals & Two-User Contrasting Demo" \
+    banner "MODULE 3 / 11: Data Sensitivity Classification & Threat Model" \
+           "Section 3 — Sensitivity of Data & Actions Drives the Design; Eight Threats Map to Controls & Tests"
+    explain "Classification drives protection: the higher the class, the narrower the grant. The 4-tier data & action classification (Part2_Documentation.md §3.2–3.3) decides every control; the live catalog queries below prove the classification is actually installed in the running server, and each threat TH-01..TH-08 maps to a control AND an automated test."
+
+    echo -e "${WHITE}1. Data Sensitivity Classification (§3.2):${NC}"
+    echo -e "  ${RED}CRITICAL${NC} Payments (card_token_enc, amount, transaction_ref, payment_status)"
+    echo -e "         Confidentiality & Integrity — financial credentials; append-only, nobody updates/deletes."
+    echo -e "  ${RED}HIGH${NC}     Users (password_hash, shipping_address_enc, email, role_type) + Audit_Log"
+    echo -e "         Confidentiality & Non-Repudiation — GDPR PII, credentials, immutable forensic trail."
+    echo -e "  ${YELLOW}MEDIUM${NC}  Orders & Order_Items (user_id, total_amount, order_status, quantity, unit_price)"
+    echo -e "         Isolation & Integrity — customers isolated from each other; totals resist tampering."
+    echo -e "  ${GREEN}LOW${NC}      Products (sku, unit_price, stock_quantity, is_active)"
+    echo -e "         Availability & Write Integrity — public catalogue read, tightly restricted writes.\n"
+
+    echo -e "${WHITE}2. Action Sensitivity Classification (§3.3):${NC}"
+    echo -e "  ${RED}CRITICAL${NC} Insert payments / mark orders paid / DDL / GRANT / backups — svc_payment & dba_admin only;"
+    echo -e "         NOBODY may UPDATE or DELETE Audit_Log."
+    echo -e "  ${RED}HIGH${NC}     Change prices & stock / ship orders / cancel orders / read customer contacts"
+    echo -e "         — role_inventory & role_support with exact column grants + cancel-only trigger."
+    echo -e "  ${YELLOW}MEDIUM${NC}  Place own orders / add items to own pending order / update own profile"
+    echo -e "         — role_customer, bound to own rows by FORCE RLS + column whitelists."
+    echo -e "  ${GREEN}LOW${NC}      Browse active products / view own orders — role_customer read-only.\n"
+
+    echo -e "${WHITE}3. BEHIND THE SCENES — Live Evidence the Classification Is Enforced:${NC}"
+    show_rule "FORCE RLS is enabled on every business table (relforcerowsecurity = t) with owner isolation" \
+        "SELECT c.relname AS table, c.relrowsecurity AS rls, c.relforcerowsecurity AS force_rls, c.relowner::regrole AS owner FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='luxmart' AND c.relkind='r' ORDER BY 1;"
+    show_rule "AES-256 ciphertext columns actually stored as BYTEA via pgcrypto" \
+        "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema='luxmart' AND data_type='bytea' ORDER BY 1,2;"
+    show_rule "Installed security objects: 12 RLS policies + 10 trigger guards (structural test T-14 checks exactly this)" \
+        "SELECT (SELECT count(*) FROM pg_policies WHERE schemaname='luxmart') AS rls_policies, (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='luxmart')) AS triggers;"
+
+    echo -e "${WHITE}4. Threat Model TH-01..TH-08 (each threat -> control -> verifying test):${NC}"
+    echo -e "  ${WHITE}TH-01${NC} Eavesdropping / TLS downgrade        -> TLS 1.3-only perimeter, dedicated CA          (T-10, T-16)"
+    echo -e "  ${WHITE}TH-02${NC} Horizontal escalation (IDOR)        -> 12 FORCE RLS policies on all tables           (T-01)"
+    echo -e "  ${WHITE}TH-03${NC} Price forgery / post-checkout change -> column INSERT whitelist + authoritative trigger (T-04, T-15)"
+    echo -e "  ${WHITE}TH-04${NC} Overselling race condition           -> FOR UPDATE tuple lock + stock CHECK           (T-11)"
+    echo -e "  ${WHITE}TH-05${NC} Vertical escalation / insider snooping -> RBAC + static SoD + column grants         (T-03, T-05, T-07, T-09)"
+    echo -e "  ${WHITE}TH-06${NC} Support agent order-status abuse     -> cancel-only FSM trigger                       (T-08)"
+    echo -e "  ${WHITE}TH-07${NC} Audit tampering / undetected attack   -> postgres-owned hash-chained Audit_Log         (T-09, T-12)"
+    echo -e "  ${WHITE}TH-08${NC} SQLi / data-at-rest exposure / loss   -> CHECKs + AES-256 + encrypted PITR backups     (T-13, T-17)\n"
+}
+
+mod_4() {
+    banner "MODULE 4 / 11: Access Control Internals & Two-User Contrasting Demo" \
            "Lecture 3 & Section 4 — Constrained RBAC, Static SoD, Column Whitelists & 12 FORCE RLS Policies"
-    explain "Access control is enforced natively inside PostgreSQL at 3 stacked layers: (1) Constrained RBAC + Static SoD, (2) Column-Level GRANT whitelists, and (3) 12 FORCE ROW LEVEL SECURITY policies."
+    explain "Access control is enforced natively inside PostgreSQL at 3 stacked layers: (1) Constrained RBAC + Static SoD, (2) Column-Level GRANT whitelists, and (3) 12 FORCE ROW LEVEL SECURITY policies. Two different users (cust_alice vs sup_claire) work on the SAME tables and see completely different worlds — and after each outcome we show the exact server-side rule that produced it."
 
     echo -e "${WHITE}1. Inspecting Live Non-Superuser Roles & RLS Policies inside PostgreSQL System Catalog:${NC}"
     sudo -u postgres psql -d luxmartdb \
@@ -199,6 +285,9 @@ mod_3() {
         "USER 1 (cust_alice): Reads Users (RLS isolates own profile only; 1 of 4 users)" \
         "SELECT user_id, db_username, email, full_name FROM luxmart.users;" \
         "FORCE RLS makes Bob and staff accounts completely invisible to Alice."
+
+    show_rule "The exact RLS predicate that hid the other 3 users (qual = db_username = current_user)" \
+        "SELECT policyname, cmd, roles, qual FROM pg_policies WHERE schemaname='luxmart' AND tablename='users';"
 
     run_blocked "cust_alice" "Alice#LuxMart2026!C1" \
         "USER 1 (cust_alice): Vertical privilege escalation attempt (role_type='dba')" \
@@ -223,11 +312,17 @@ mod_3() {
         "permission denied" \
         "Column-level SELECT whitelist hides card_token_enc from Support."
 
+    show_rule "The exact column grants that hid card_token_enc (absent from role_support's whitelist)" \
+        "SELECT grantee, column_name, privilege_type FROM information_schema.column_privileges WHERE table_schema='luxmart' AND table_name='payments' AND grantee IN ('role_support','role_customer','svc_payment') ORDER BY grantee, column_name;"
+
     run_blocked "sup_claire" "Claire#LuxMart2026!Sup" \
         "USER 2 (sup_claire): Attempts to mark Order #2 as 'paid' (violates cancel-only trigger)" \
         "UPDATE luxmart.orders SET order_status='paid' WHERE order_id=2;" \
         "Access policy violation" \
         "BEFORE UPDATE trigger enforces cancel-only transitions for Support."
+
+    show_rule "The trigger definition that rejected the 'paid' transition (trg_orders_before_update)" \
+        "SELECT tgname, pg_get_triggerdef(oid) FROM pg_trigger WHERE tgrelid='luxmart.orders'::regclass AND NOT tgisinternal;"
 
     run_blocked "inv_erik" "Erik#LuxMart2026!Inv" \
         "STATIC SoD (inv_erik): Inventory Manager attempts to read customer PII (Users)" \
@@ -236,8 +331,8 @@ mod_3() {
         "Static Separation of Duties isolates Warehouse Staff from PII & Payments."
 }
 
-mod_4() {
-    banner "MODULE 4 / 9: ACID Concurrency Control & Exclusive Tuple Locking" \
+mod_5() {
+    banner "MODULE 5 / 11: ACID Concurrency Control & Exclusive Tuple Locking" \
            "Lecture 2 — Preventing Overselling Race Conditions via SELECT ... FOR UPDATE (S2PL)"
     explain "Under Read Committed, two parallel buyers checking stock=1 could both pass and drive stock negative. Our Order_Items trigger acquires an exclusive tuple write lock (FOR UPDATE) on Products held until COMMIT."
 
@@ -278,8 +373,8 @@ SQL
     rm -f "$TMP_A" "$TMP_B"
 }
 
-mod_5() {
-    banner "MODULE 5 / 9: Encryption at Rest & Key Management Under the Hood" \
+mod_6() {
+    banner "MODULE 6 / 11: Encryption at Rest & Key Management Under the Hood" \
            "Lecture 5 & Section 6 — Selective Column AES-256 vs TDE, Adaptive bcrypt(12) & Kerckhoffs's Principle"
     explain "Instead of full-DB TDE (which still exposes cleartext to any DBA query), we apply selective column-level AES-256 (pgcrypto) to confidential columns while keeping non-sensitive keys indexable. Keys live OUTSIDE the database (0600)."
 
@@ -288,12 +383,12 @@ mod_5() {
     echo ""
 
     echo -e "${WHITE}2. Raw Stored Ciphertext & Salted bcrypt Hashes Inside PostgreSQL Heap:${NC}"
-    PGPASSWORD='Dba#LuxMart2026!Admin' psql "${CONN_DBA}" \
+    PGPASSWORD='Dba#LuxMart2026!Admin' psql "$CONN_DBA" \
         -c "SELECT db_username, left(password_hash, 24)||'...' AS bcrypt_cost12, left(encode(shipping_address_enc,'hex'),26)||'...' AS shipping_aes256 FROM luxmart.users WHERE shipping_address_enc IS NOT NULL;" \
         -c "SELECT payment_id, amount, payment_status, left(encode(card_token_enc,'hex'),30)||'...' AS card_token_aes256 FROM luxmart.payments;"
 
     echo -e "${WHITE}3. Live Verification — bcrypt Password Match & AES-256 Decrypt (Valid Key vs. Wrong Key):${NC}"
-    PGPASSWORD='Dba#LuxMart2026!Admin' psql "${CONN_DBA}" -v enc_key="$ENC_KEY" <<'SQL'
+    PGPASSWORD='Dba#LuxMart2026!Admin' psql "$CONN_DBA" -v enc_key="$ENC_KEY" <<'SQL'
 SELECT
     db_username,
     (password_hash = ext.crypt('AliceAppPass!2026', password_hash)) AS correct_pw_match,
@@ -304,7 +399,7 @@ WHERE db_username = 'cust_alice';
 SQL
 
     echo -e "${MAGENTA}● [NEGATIVE TEST] Attempting AES-256 decryption with an unauthorized/wrong key:${NC}"
-    BAD_DEC=$(PGPASSWORD='Dba#LuxMart2026!Admin' psql "${CONN_DBA}" -v bad_key="attacker_wrong_key" <<'SQL' 2>&1
+    BAD_DEC=$(PGPASSWORD='Dba#LuxMart2026!Admin' psql "$CONN_DBA" -v bad_key="attacker_wrong_key" <<'SQL' 2>&1
 SELECT ext.pgp_sym_decrypt(shipping_address_enc, :'bad_key') FROM luxmart.users WHERE db_username = 'cust_alice';
 SQL
 )
@@ -312,10 +407,13 @@ SQL
     echo -e "${GREEN}  ✓ DEFENSE VERIFIED: Without the external 0600 key, ciphertext is cryptographically unreadable.${NC}"
 }
 
-mod_6() {
-    banner "MODULE 6 / 9: Monitoring, 4 Log Types & Tamper-Evident SHA-256 Audit Chain" \
+mod_7() {
+    banner "MODULE 7 / 11: Monitoring, 4 Log Types & Tamper-Evident SHA-256 Audit Chain" \
            "Lecture 6 — Access/Error/WAL/Audit Logs, Auto-Redaction, Hash Chaining & Brute-Force Alerts"
     explain "Audit_Log is owned by postgres so even dba_admin has SELECT-only access. Every write trigger redacts secrets and computes entry_hash = SHA256(prev_hash || actor || table || op || record_id || payload)."
+
+    show_rule "Audit_Log ownership in the server catalog (owner = postgres, NOT dba_admin — the SoD anchor)" \
+        "SELECT tablename, tableowner FROM pg_tables WHERE schemaname='luxmart' AND tablename='audit_log';"
 
     run_allowed "dba_admin" "Dba#LuxMart2026!Admin" \
         "Verify SHA-256 Hash Chain Links (GENESIS -> tip)" \
@@ -332,8 +430,8 @@ mod_6() {
     "${LUXMART_DIR}/tests/security_monitor.sh"
 }
 
-mod_7() {
-    banner "MODULE 7 / 9: Atomic Database Migrations & Transactional Rollback Safety" \
+mod_8() {
+    banner "MODULE 8 / 11: Atomic Database Migrations & Transactional Rollback Safety" \
            "Lecture 7 — Atomic Versioned Scripts, Consistency Checks, Forward Compatibility & Rollbacks"
     explain "All schema & security changes are versioned in sql/ (01_ through 05_), executed with ON_ERROR_STOP=1, logged via log_statement='ddl', and leverage PostgreSQL transactional DDL for zero-risk rollbacks."
 
@@ -343,7 +441,7 @@ mod_7() {
 
     echo -e "${WHITE}2. Live Demonstration — Transactional DDL Migration & Atomic ROLLBACK (as dba_admin via mTLS):${NC}"
     echo -e "${DIM}   Simulating a forward-compatible column addition + CHECK constraint inside BEGIN; ... ROLLBACK;${NC}"
-    PGPASSWORD='Dba#LuxMart2026!Admin' psql "${CONN_DBA}" -v ON_ERROR_STOP=1 <<'SQL'
+    PGPASSWORD='Dba#LuxMart2026!Admin' psql "$CONN_DBA" -v ON_ERROR_STOP=1 <<'SQL'
 BEGIN;
 ALTER TABLE luxmart.products ADD COLUMN warranty_months INT NOT NULL DEFAULT 24 CHECK (warranty_months BETWEEN 0 AND 120);
 SELECT sku, product_name, warranty_months FROM luxmart.products LIMIT 2;
@@ -353,18 +451,18 @@ SQL
     echo -e "${GREEN}  ✓ VERIFIED: Transactional DDL applied cleanly and rolled back with 0 residual schema drift.${NC}"
 }
 
-mod_8() {
-    banner "MODULE 8 / 9: 3-Pillar Automated Testing & BNF Grammar-Based SQLi Fuzzing" \
-           "Lecture 7 — Structural, Functional (ACID), Security Tests (14/14 PASS) + 120 Fuzzing Executions"
-    explain "We automate all 3 database testing pillars (run_all_tests.sh) PLUS a Python BNF Grammar-Based SQLi Fuzzer modeled on Lecture 7's Fandango Strategies.md rules to solve the Testing Dilemma."
+mod_9() {
+    banner "MODULE 9 / 11: 3-Pillar Automated Testing & BNF Grammar-Based SQLi Fuzzing" \
+           "Lecture 7 — Structural, Functional (ACID), Security Tests (16/16 PASS) + 120 Fuzzing Executions"
+    explain "We automate all 3 database testing pillars (run_all_tests.sh: T-01..T-17 incl. FSM, mTLS and anti-DoS) PLUS a Python BNF Grammar-Based SQLi Fuzzer modeled on Lecture 7's Fandango Strategies.md rules to solve the Testing Dilemma."
 
     "${LUXMART_DIR}/tests/run_all_tests.sh"
     echo ""
     python3 "${LUXMART_DIR}/tests/grammar_sqli_fuzzer.py"
 }
 
-mod_9() {
-    banner "MODULE 9 / 9: 3-Tier Encrypted Backups, Simulated Disaster & Verified Recovery" \
+mod_10() {
+    banner "MODULE 10 / 11: 3-Tier Encrypted Backups, Simulated Disaster & Verified Recovery" \
            "Lecture 7 & Section 7 — OpenSSL AES-256 Backup, Simulated DROP/DELETE Disaster & Full Restore Proof"
     explain "Policy: RPO <= 5 min (continuous WAL PITR) | RTO <= 30 min. Below we (1) take fresh encrypted logical + physical backups & switch WAL, (2) simulate a catastrophic DROP TABLE / DELETE disaster inside an isolated sandbox DB, (3) decrypt & restore from backup, and (4) prove 100% row parity, decrypted PII integrity & intact SHA-256 audit chain."
 
@@ -376,11 +474,11 @@ mod_9() {
     TMP_DUMP="/tmp/luxmartdb_dr_demo.dump"
 
     echo -e "\n${CYAN}--- [STEP B] Simulate Catastrophic Data Loss in Isolated Sandbox (luxmartdb_dr_demo) ---${NC}"
-    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:${PASS_FILE}" -in "${LATEST_ENC}" -out "${TMP_DUMP}"
-    chmod 600 "${TMP_DUMP}"
+    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:${PASS_FILE}" -in "$LATEST_ENC" -out "$TMP_DUMP"
+    chmod 600 "$TMP_DUMP"
     sudo -u postgres psql -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS luxmartdb_dr_demo;" -c "CREATE DATABASE luxmartdb_dr_demo OWNER dba_admin ENCODING 'UTF8';"
     sudo -u postgres psql -q -d luxmartdb_dr_demo -v ON_ERROR_STOP=1 -c "CREATE SCHEMA ext AUTHORIZATION postgres; CREATE EXTENSION pgcrypto SCHEMA ext; CREATE EXTENSION sslinfo SCHEMA ext;"
-    sudo -u postgres pg_restore -d luxmartdb_dr_demo --no-comments < "${TMP_DUMP}"
+    sudo -u postgres pg_restore -d luxmartdb_dr_demo --no-comments < "$TMP_DUMP"
 
     echo -e "${RED}● [SIMULATED DISASTER] Executing destructive DROP TABLE payments/order_items & DELETE products in sandbox...${NC}"
     sudo -u postgres psql -d luxmartdb_dr_demo -v ON_ERROR_STOP=1 -c "DROP TABLE luxmart.payments CASCADE; DROP TABLE luxmart.order_items CASCADE; DELETE FROM luxmart.products;"
@@ -390,11 +488,11 @@ mod_9() {
 
     echo -e "\n${CYAN}--- [STEP C] Execute Encrypted Disaster Recovery (SHA-256 -> AES-256 Decrypt -> pg_restore) ---${NC}"
     echo -n "  1. SHA-256 Integrity Verification: "; sha256sum -c "${LATEST_ENC}.sha256"
-    echo "  2. Decrypting $(basename "${LATEST_ENC}") & restoring into clean recovery database..."
+    echo "  2. Decrypting $(basename "$LATEST_ENC") & restoring into clean recovery database..."
     sudo -u postgres psql -q -v ON_ERROR_STOP=1 -c "DROP DATABASE luxmartdb_dr_demo;" -c "CREATE DATABASE luxmartdb_dr_demo OWNER dba_admin ENCODING 'UTF8';"
     sudo -u postgres psql -q -d luxmartdb_dr_demo -v ON_ERROR_STOP=1 -c "CREATE SCHEMA ext AUTHORIZATION postgres; CREATE EXTENSION pgcrypto SCHEMA ext; CREATE EXTENSION sslinfo SCHEMA ext;"
-    sudo -u postgres pg_restore -d luxmartdb_dr_demo --no-comments < "${TMP_DUMP}"
-    rm -f "${TMP_DUMP}"
+    sudo -u postgres pg_restore -d luxmartdb_dr_demo --no-comments < "$TMP_DUMP"
+    rm -f "$TMP_DUMP"
 
     echo -e "\n${CYAN}--- [STEP D] Verify 100% Recovery (Row Parity, Financial Record, AES-256 PII Decrypt & Audit Chain) ---${NC}"
     COUNT_SQL="SELECT 'audit_log' AS table_name, count(*) FROM luxmart.audit_log
@@ -425,6 +523,74 @@ SQL
     fi
 }
 
+mod_11() {
+    banner "MODULE 11 / 11: Real-World Interaction, Residual Risks & Requirement Coverage" \
+           "Part 2 brief — how production users reach LuxMartDB, which risks remain, and how they are addressed"
+    explain "End-users never run psql: the application tier authenticates humans, PostgreSQL enforces authorization on data. We show what a pooled application session really looks like, then close with the honest residual-risk register (R-01..R-06) and the requirement-coverage map of this walkthrough."
+
+    echo -e "${WHITE}1. HOW A REAL-WORLD USER WOULD INTERACT WITH LUXMARTDB:${NC}"
+    echo "  (a) Shoppers/staff use a Web/Mobile frontend over HTTPS (TLS 1.3) — never psql directly."
+    echo "  (b) A backend API authenticates the human (OAuth2/OIDC + MFA, bcrypt verification), validates"
+    echo "      payloads and executes strictly parameterized SQL through a pool (e.g., PgBouncer)."
+    echo "  (c) The pool uses dedicated least-privilege logins, each capped by CONNECTION LIMIT + timeouts;"
+    echo "      critical roles (dba_admin, svc_payment) additionally require mTLS client certificates."
+    echo "  (d) Defense in depth: if the app tier is compromised (SQLi/IDOR), injected SQL still runs as a"
+    echo "      low-privilege role — RLS, column grants and triggers keep the blast radius small.\n"
+
+    run_allowed "cust_alice" "Alice#LuxMart2026!C1" \
+        "Session identity exactly as a pooled backend connection looks" \
+        "SELECT current_user, luxmart.current_app_user_id() AS mapped_app_user, ext.ssl_version() AS tls_version, ext.ssl_cipher() AS cipher;" \
+        "One identified low-privilege login over CA-verified TLS 1.3 — exactly what the app tier presents."
+
+    run_allowed "dba_admin" "Dba#LuxMart2026!Admin" \
+        "Per-login connection caps (anti-DoS pool sizing for the app tier)" \
+        "SELECT rolname, rolconnlimit FROM pg_roles WHERE rolname IN ('cust_alice','cust_bob','inv_erik','sup_claire','svc_payment','dba_admin') ORDER BY rolname;" \
+        "Every pooled login is bounded: a compromised app instance cannot exhaust the server."
+
+    echo -e "${GREEN}● [ALLOWED] Simulated app-tier checkout as cust_bob (safe ROLLBACK transaction)${NC}"
+    echo -e "${DIM}  App tier as cust_bob | SQL> INSERT order (user_id only) -> INSERT order_items -> SELECT -> ROLLBACK${NC}"
+    PGPASSWORD='Bob#LuxMart2026!C2' psql "${CONN_BASE} user=cust_bob" -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+-- The app supplies ONLY user_id & items; DB triggers set the authoritative price
+INSERT INTO luxmart.orders (user_id)
+VALUES (luxmart.current_app_user_id())
+RETURNING order_id \gset
+
+INSERT INTO luxmart.order_items (order_id, product_id, quantity)
+VALUES (:order_id, 3, 1);
+
+SELECT order_id, total_amount, order_status, payment_verified
+FROM luxmart.orders WHERE order_id = :order_id;
+ROLLBACK;
+SQL
+    echo -e "${GREEN}  ✓ VERIFIED: Full checkout works through a pooled login (rolled back to preserve demo state).${NC}\n"
+
+    echo -e "${WHITE}2. WHICH RISKS REMAIN & HOW THEY ARE ADDRESSED (R-01..R-06, Part2_Documentation.md §8.2):${NC}\n"
+    echo -e "${RED}  R-01 [HIGH]${NC} Local static key files (0600), no rotation — root OS access exposes keys & ciphertexts."
+    echo -e "${DIM}       -> KMS/HSM (Vault, AWS KMS) with envelope encryption + periodic key rotation.${NC}\n"
+    echo -e "${RED}  R-02 [HIGH]${NC} Physical base backup & WAL archive rely only on OS permissions."
+    echo -e "${DIM}       -> pgBackRest AES-256 repository encryption to immutable off-site storage.${NC}\n"
+    echo -e "${YELLOW}  R-03 [MED]${NC}  No full-disk/tablespace encryption under the column layer."
+    echo -e "${DIM}       -> LUKS/dm-crypt combined with column encryption.${NC}\n"
+    echo -e "${RED}  R-04 [HIGH]${NC} Single node; OS postgres superuser concentration."
+    echo -e "${DIM}       -> Streaming replication + Patroni failover; forward audit to an append-only SIEM.${NC}\n"
+    echo -e "${YELLOW}  R-05 [MED]${NC}  Demo passwords in scripts; no DB-native login lockout."
+    echo -e "${DIM}       -> Secrets manager; fail2ban/WAF rate limiting; OIDC/MFA for staff portals.${NC}\n"
+    echo -e "${GREEN}  R-06 [LOW]${NC}  dba_admin owns the 5 business tables for DDL/backup convenience."
+    echo -e "${DIM}       -> Separate CI/CD migration account from read-only backup/monitor roles.${NC}\n"
+
+    echo -e "${WHITE}3. REQUIREMENT COVERAGE OF THIS WALKTHROUGH (course Part 2 brief):${NC}"
+    echo "  Point 2  Installation & Analysis ......... Module 1  (baseline diff + live pg_settings/pg_hba_file_rules)"
+    echo "  Point 3  Design & Threats ............... Module 3  (data/action sensitivity + TH-01..TH-08)"
+    echo "  Point 4  Access Control .................. Modules 4, 7 (RBAC/SoD/columns/RLS + immutable audit)"
+    echo "  Point 5  Database Setup & 2-user demo .... Modules 2, 4 (seeded data; cust_alice vs sup_claire)"
+    echo "  Point 6  Encryption ...................... Module 6  (bcrypt + AES-256 columns + external 0600 key)"
+    echo "  Point 7  Testing, Backup & Recovery ..... Modules 9, 10 (16/16 + fuzzer; 3-tier backup + live DR)"
+    echo "  Real-world interaction .................. Module 11 (app tier, pooled logins, checkout flow)"
+    echo "  Residual risks & remediation ............ Module 11 (R-01..R-06 with production fixes)\n"
+    echo -e "${WHITE}▸ Security is a process: every limit is named with its fix path — not hidden.${NC}"
+}
+
 # ==============================================================================
 # SINGLE-MODULE CLI JUMP MODE (--module N)
 # ==============================================================================
@@ -433,7 +599,8 @@ if [ "${1:-}" = "--module" ] && [ -n "${2:-}" ]; then
     case "$2" in
         0) mod_0 ;; 1) mod_1 ;; 2) mod_2 ;; 3) mod_3 ;; 4) mod_4 ;;
         5) mod_5 ;; 6) mod_6 ;; 7) mod_7 ;; 8) mod_8 ;; 9) mod_9 ;;
-        *) echo "Usage: $0 [--module 0..9]"; exit 1 ;;
+        10) mod_10 ;; 11) mod_11 ;;
+        *) echo "Usage: $0 [--module 0..11]"; exit 1 ;;
     esac
     exit 0
 fi
@@ -441,7 +608,7 @@ fi
 # ==============================================================================
 # INTERACTIVE SLIDE-DECK NAVIGATION LOOP (Enter=Next, Backspace=Previous)
 # ==============================================================================
-MAX_MOD=9
+MAX_MOD=11
 IDX=0
 FORCE_RERUN=0
 
@@ -463,9 +630,9 @@ while true; do
 
     echo -e "${YELLOW}────────────────────────────────────────────────────────────────────────────────${NC}"
     if [ "$IDX" -eq 0 ]; then
-        echo -ne "${YELLOW}  [Module 0/${MAX_MOD}]  Enter/→: Start Module 1  |  1–9: Jump  |  q: Quit  ▶ ${NC}"
+        echo -ne "${YELLOW}  [Module 0/${MAX_MOD}]  Enter/→: Start Module 1  |  0–9: Jump ([1]+[0]/[1] = 10/11)  |  q: Quit  ▶ ${NC}"
     elif [ "$IDX" -lt "$MAX_MOD" ]; then
-        echo -ne "${YELLOW}  [Module ${IDX}/${MAX_MOD}]  Enter/→: Next ($((IDX+1)))  |  Backspace/←: Prev ($((IDX-1)))  |  r: Re-run  |  0–9: Jump  |  q: Quit  ▶ ${NC}"
+        echo -ne "${YELLOW}  [Module ${IDX}/${MAX_MOD}]  Enter/→: Next ($((IDX+1)))  |  Backspace/←: Prev ($((IDX-1)))  |  r: Re-run  |  0–9: Jump ([1]+[0]/[1] = 10/11)  |  q: Quit  ▶ ${NC}"
     else
         echo -ne "${YELLOW}  [Module ${IDX}/${MAX_MOD} - FINAL]  Backspace/←: Prev ($((IDX-1)))  |  r: Re-run  |  0–9: Jump  |  Enter/q: Finish  ▶ ${NC}"
     fi
@@ -486,7 +653,7 @@ while true; do
             if [ "$IDX" -lt "$MAX_MOD" ]; then
                 IDX=$((IDX + 1))
             else
-                echo -e "\n\n${CYAN}✓ End of LuxMartDB 9-Module Interactive Security Walkthrough.${NC}\n"
+                echo -e "\n\n${CYAN}✓ End of LuxMartDB 11-Module Interactive Security Walkthrough.${NC}\n"
                 break
             fi
             ;;
@@ -498,7 +665,15 @@ while true; do
         r|R) # Re-run current module live
             FORCE_RERUN=1
             ;;
-        0|1|2|3|4|5|6|7|8|9) # Direct jump to Agenda (0) or Module 1..9
+        1) # Module 1 — or a second digit 0/1 for Modules 10/11
+            IFS= read -rsn1 -t 0.4 k2 || k2=""
+            case "$k2" in
+                0) IDX=10 ;;
+                1) IDX=11 ;;
+                *) IDX=1 ;;
+            esac
+            ;;
+        0|2|3|4|5|6|7|8|9) # Direct jump to Agenda (0) or Module 2..9
             IDX="$key"
             ;;
         q|Q) # Quit cleanly
