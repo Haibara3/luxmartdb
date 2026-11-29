@@ -2,7 +2,9 @@
 # ==============================================================================
 # LuxMartDB — Presentation-Grade 2-User Live Security Demo (PostgreSQL 18.6)
 # Demonstrates: TLS 1.3 Enforcement, RLS Isolation, Column-Level Hiding,
-#               Trigger Guards, AES-256 Encryption, and Hash-Chained Audit_Log.
+#               Trigger Guards, AES-256 Encryption, and Hash-Chained Audit_Log,
+#               plus Real-World Interaction (app tier) and Residual Risks
+#               R-01..R-06 with their Remediation Roadmap (course Part 2 brief).
 # ==============================================================================
 set -uo pipefail
 
@@ -83,6 +85,8 @@ echo "  1. Transport Security  — Reject plaintext TCP; enforce CA-verified TLS
 echo "  2. User 1 (cust_alice) — Customer Row-Level Security (RLS) & anti-fraud blocks"
 echo "  3. User 2 (sup_claire) — Support Agent column hiding & cancel-only trigger guard"
 echo "  4. DBA (dba_admin)     — Tamper-evident SHA-256 Audit_Log & non-superuser SoD"
+echo "  5. Real-World Use      — How production users reach this DB through an app tier"
+echo "  6. Honest Limits       — Residual risks R-01..R-06 & their remediation roadmap"
 echo ""
 echo -e "${DIM}Note: Red 'ERROR'/'FATAL' lines below are INTENTIONAL negative tests proving"
 echo -e "PostgreSQL rejects unauthorized access. All demo writes roll back cleanly.${NC}"
@@ -91,7 +95,7 @@ pause
 # ==============================================================================
 # STEP 1: TRANSPORT SECURITY (TLS 1.3 vs PLAINTEXT)
 # ==============================================================================
-banner "STEP 1 / 4: Transport Security — In-Transit Encryption (TLS 1.3)" \
+banner "STEP 1 / 6: Transport Security — In-Transit Encryption (TLS 1.3)" \
        "Comparing unencrypted TCP (sslmode=disable) vs. CA-verified TLS 1.3 (verify-full)"
 
 echo -e "${MAGENTA}● [SIMULATED ATTACK] Unencrypted plaintext TCP login (sslmode=disable)${NC}"
@@ -111,7 +115,7 @@ pause
 # ==============================================================================
 # STEP 2: USER 1 — CUSTOMER (cust_alice / role_customer)
 # ==============================================================================
-banner "STEP 2 / 4: USER 1 — Customer 'cust_alice' (role_customer)" \
+banner "STEP 2 / 6: USER 1 — Customer 'cust_alice' (role_customer)" \
        "Row-Level Security (RLS), Active Catalogue Filtering, RBAC & Anti-Fraud Column Grants"
 
 run_allowed "cust_alice" "Alice#LuxMart2026!C1" \
@@ -146,7 +150,7 @@ pause
 # ==============================================================================
 # STEP 3: USER 2 — SUPPORT AGENT (sup_claire / role_support)
 # ==============================================================================
-banner "STEP 3 / 4: USER 2 — Support Agent 'sup_claire' (role_support)" \
+banner "STEP 3 / 6: USER 2 — Support Agent 'sup_claire' (role_support)" \
        "Column-Level Sensitive Field Hiding & Trigger-Enforced Cancel-Only Policy"
 
 run_allowed "sup_claire" "Claire#LuxMart2026!Sup" \
@@ -191,7 +195,7 @@ pause
 # ==============================================================================
 # STEP 4: NON-SUPERUSER DBA & TAMPER-EVIDENT AUDIT TRAIL
 # ==============================================================================
-banner "STEP 4 / 4: Non-Superuser DBA 'dba_admin' — Static SoD & Hash-Chained Audit_Log" \
+banner "STEP 4 / 6: Non-Superuser DBA 'dba_admin' — Static SoD & Hash-Chained Audit_Log" \
        "Verifying SHA-256 forensic hash chain integrity and proving even the DBA cannot tamper"
 
 run_allowed "dba_admin" "Dba#LuxMart2026!Admin" \
@@ -215,6 +219,96 @@ run_blocked "dba_admin" "Dba#LuxMart2026!Admin" \
     "ALTER ROLE dba_admin WITH SUPERUSER;" \
     "permission denied|SUPERUSER attribute" \
     "dba_admin holds CREATEROLE + REPLICATION strictly WITHOUT SUPERUSER or BYPASSRLS."
+pause
+
+# ==============================================================================
+# STEP 5: REAL-WORLD INTERACTION — HOW A PRODUCTION USER REACHES THIS DATABASE
+# ==============================================================================
+banner "STEP 5 / 6: Real-World Interaction — How Production Users Reach This Database" \
+       "End-users never run psql: the app tier authenticates humans, PostgreSQL authorizes data access"
+
+echo -e "${WHITE}▸ HOW A REAL-WORLD USER WOULD INTERACT WITH LUXMARTDB:${NC}"
+echo "  1. Shoppers and staff use a Web/Mobile frontend over HTTPS (TLS 1.3) — they"
+echo "     never connect to PostgreSQL directly."
+echo "  2. A backend API authenticates the human (OAuth2/OIDC + MFA, bcrypt password"
+echo "     verification), validates business payloads, and executes strictly"
+echo "     parameterized SQL through a connection pool (e.g., PgBouncer)."
+echo "  3. The pool connects with dedicated least-privilege logins (cust_*,"
+echo "     svc_payment, staff roles) — each capped by CONNECTION LIMIT and query"
+echo "     timeouts, critical roles additionally secured by mTLS."
+echo "  4. Defense in depth: if the app tier is compromised (SQL injection or an"
+echo "     application-level IDOR bug), injected SQL still runs as a low-privilege"
+echo "     role — RLS, column grants and trigger guards keep the blast radius small.\n"
+
+run_allowed "cust_alice" "Alice#LuxMart2026!C1" \
+    "Session identity exactly as the app pool would see it" \
+    "SELECT current_user, luxmart.current_app_user_id() AS mapped_app_user, ext.ssl_version() AS tls_version, ext.ssl_cipher() AS cipher;" \
+    "The database attributes the session to ONE low-privilege login over CA-verified TLS 1.3 — exactly what a pooled backend connection looks like."
+
+run_allowed "dba_admin" "Dba#LuxMart2026!Admin" \
+    "Per-login connection caps (anti-DoS pool sizing for the app tier)" \
+    "SELECT rolname, rolconnlimit FROM pg_roles WHERE rolname IN ('cust_alice','cust_bob','inv_erik','sup_claire','svc_payment','dba_admin') ORDER BY rolname;" \
+    "Every pooled login is bounded: no single compromised app instance can exhaust the server."
+
+echo -e "${GREEN}● [LEGITIMATE ACTION] Simulated app-tier checkout as cust_bob (safe ROLLBACK tx)${NC}"
+echo -e "${DIM}  App tier as cust_bob | SQL> INSERT order (user_id only) -> INSERT order_items -> SELECT -> ROLLBACK${NC}"
+PGPASSWORD='Bob#LuxMart2026!C2' psql "${CONN_BASE} user=cust_bob" -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+-- The app supplies ONLY user_id & items; DB triggers set the authoritative price
+INSERT INTO luxmart.orders (user_id)
+VALUES (luxmart.current_app_user_id())
+RETURNING order_id \gset
+
+INSERT INTO luxmart.order_items (order_id, product_id, quantity)
+VALUES (:order_id, 3, 1);
+
+SELECT order_id, total_amount, order_status, payment_verified
+FROM luxmart.orders WHERE order_id = :order_id;
+ROLLBACK;
+SQL
+echo -e "${GREEN}  ✓ VERIFIED ALLOWED: Full checkout flow works through a pooled login (rolled back to preserve demo state).${NC}\n"
+pause
+
+# ==============================================================================
+# STEP 6: RESIDUAL RISKS & REMEDIATION ROADMAP (HONEST LIMITS)
+# ==============================================================================
+banner "STEP 6 / 6: Honest Limits — Which Risks Remain & How They Are Addressed" \
+       "Residual risks R-01..R-06 (Part2_Documentation.md §8.2) with production remediation"
+
+echo -e "${WHITE}▸ RISKS THAT REMAIN WITH THE CURRENT IMPLEMENTATION:${NC}\n"
+
+echo -e "${RED}  R-01 [HIGH]${NC} Local static key files (0600) and no automatic key rotation: root OS access"
+echo -e "       exposes keys and ciphertexts together."
+echo -e "${DIM}       Remediation: external KMS/HSM (HashiCorp Vault, AWS KMS) with envelope encryption,${NC}"
+echo -e "${DIM}       memory-only key retrieval and periodic rotation.${NC}\n"
+
+echo -e "${RED}  R-02 [HIGH]${NC} Physical base backup and WAL archive rely only on OS permissions"
+echo -e "       (no standalone encryption or off-site replication)."
+echo -e "${DIM}       Remediation: pgBackRest with native AES-256 repository encryption streaming to${NC}"
+echo -e "${DIM}       immutable (WORM) off-site object storage.${NC}\n"
+
+echo -e "${YELLOW}  R-03 [MED]${NC}  No full-disk / tablespace encryption under the column layer: plaintext"
+echo -e "       columns and temp files remain on disk blocks if media is stolen."
+echo -e "${DIM}       Remediation: LUKS / dm-crypt full-disk encryption combined with column encryption.${NC}\n"
+
+echo -e "${RED}  R-04 [HIGH]${NC} Single-node host and OS postgres superuser concentration: single point of"
+echo -e "       failure, and local root compromise could tamper with the DB or Audit_Log."
+echo -e "${DIM}       Remediation: streaming replication + Patroni automatic failover; forward audit${NC}"
+echo -e "${DIM}       events in real time to an external append-only SIEM.${NC}\n"
+
+echo -e "${YELLOW}  R-05 [MED]${NC}  Demo passwords embedded in scripts for reproducibility; PostgreSQL has no"
+echo -e "       native login lockout (mTLS, CONNECTION LIMIT and timeouts mitigate)."
+echo -e "${DIM}       Remediation: secrets manager for credentials; fail2ban / WAF rate limiting;${NC}"
+echo -e "${DIM}       extend mTLS or OIDC/MFA to staff portals.${NC}\n"
+
+echo -e "${GREEN}  R-06 [LOW]${NC}  dba_admin owns the five business tables for DDL/backup convenience"
+echo -e "       (read/write on non-encrypted business columns)."
+echo -e "${DIM}       Remediation: separate a CI/CD migration service account from read-only${NC}"
+echo -e "${DIM}       backup/monitoring roles.${NC}\n"
+
+echo -e "${WHITE}▸ Security is a process: every residual risk is documented with its concrete next${NC}"
+echo -e "${WHITE}  step (Part2_Documentation.md §8.2) — named, not hidden.${NC}"
+pause
 
 echo -e "${CYAN}================================================================================"
 echo -e "  ✓ ALL SECURITY CONTROLS DEMONSTRATED & VERIFIED — END OF LIVE DEMO"
