@@ -535,7 +535,8 @@ mod_11() {
     echo "  (c) The pool uses dedicated least-privilege logins, each capped by CONNECTION LIMIT + timeouts;"
     echo "      critical roles (dba_admin, svc_payment) additionally require mTLS client certificates."
     echo "  (d) Defense in depth: if the app tier is compromised (SQLi/IDOR), injected SQL still runs as a"
-    echo "      low-privilege role — RLS, column grants and triggers keep the blast radius small.\n"
+    echo "      low-privilege role — RLS, column grants and trigger guards keep the blast radius small."
+    echo ""
 
     run_allowed "cust_alice" "Alice#LuxMart2026!C1" \
         "Session identity exactly as a pooled backend connection looks" \
@@ -587,7 +588,8 @@ SQL
     echo "  Point 6  Encryption ...................... Module 6  (bcrypt + AES-256 columns + external 0600 key)"
     echo "  Point 7  Testing, Backup & Recovery ..... Modules 9, 10 (16/16 + fuzzer; 3-tier backup + live DR)"
     echo "  Real-world interaction .................. Module 11 (app tier, pooled logins, checkout flow)"
-    echo "  Residual risks & remediation ............ Module 11 (R-01..R-06 with production fixes)\n"
+    echo "  Residual risks & remediation ............ Module 11 (R-01..R-06 with production fixes)"
+    echo ""
     echo -e "${WHITE}▸ Security is a process: every limit is named with its fix path — not hidden.${NC}"
 }
 
